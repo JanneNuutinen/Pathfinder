@@ -31,11 +31,16 @@ public class AStarPathFinding : MonoBehaviour
 
     private bool IsComplete = false;
 
-    private void SetCost(int i, int j, int c)
+    private void UpdateTileTexts(int i, int j)
     {
-        // Set the start coord cost to zero
-        MapGrid[i, j].GCost = c;
-        Tiles[i, j].GetComponentInChildren<TMP_Text>().text = c.ToString();
+        ASNode node = MapGrid[i, j];
+        Coord tile = Tiles[i, j].GetComponent<Coord>();
+
+        tile.HText.text = node.HCost.ToString();
+
+        bool reached = node.GCost != int.MaxValue;
+        tile.GText.text = reached ? node.GCost.ToString() : "00";
+        tile.FText.text = reached ? (node.GCost + node.HCost).ToString() : "00";
     }
 
     private void SetColor(int i, int j, Color color)
@@ -83,7 +88,7 @@ public class AStarPathFinding : MonoBehaviour
 
         //- go through all its neighbours:
         for (int i = current.Coord.x - 1; i <= current.Coord.x + 1; i++)
-            {
+        {
             for (int j = current.Coord.y - 1; j <= current.Coord.y + 1; j++)
             {
                 if (i < 0 || i > Width - 1 || j < 0 || j > Height - 1 || (i == current.Coord.x && j == current.Coord.y))
@@ -108,13 +113,22 @@ public class AStarPathFinding : MonoBehaviour
                     {
                         // --> set neighbour's cost and prev coord
                         neighbour.GCost = total_cost;
-                        neighbour.FCost = neighbour.GCost + neighbour.HCost;
+                        //neighbour.FCost = neighbour.GCost + neighbour.HCost; //Update the total (estimated) f cost
                         neighbour.PrevCoord = current.Coord;
                     }
 
-                    SetColor(neighbour.Coord.x, neighbour.Coord.y, Color.cyan);
+                    neighbour.FCost = neighbour.GCost + neighbour.HCost;
 
-                    if (Visited.Contains(neighbour))
+                    UpdateTileTexts(neighbour.Coord.x, neighbour.Coord.y);
+
+                    Debug.Log("GCost: " + neighbour.GCost + ", HCost: " + neighbour.HCost + " = " + neighbour.FCost);
+
+                    if (neighbour.Coord != StartCoord && neighbour.Coord != EndCoord)
+                    {
+                        SetColor(neighbour.Coord.x, neighbour.Coord.y, Color.lightBlue);
+                    }
+
+                    if (!Visited.Contains(neighbour) && !Queue.Contains(neighbour))
                     {
                         Queue.Add(neighbour);   //Add the neighbour to the queue
                     }
@@ -130,6 +144,7 @@ public class AStarPathFinding : MonoBehaviour
     private void InitAStar()
     {
         ASNode n = MapGrid[StartCoord.x, StartCoord.y];
+        n.GCost = 0;
         n.FCost = n.GCost + n.HCost;
 
         Queue.Add(n);
@@ -139,6 +154,9 @@ public class AStarPathFinding : MonoBehaviour
     {
         // This just creates the array, but DOES NOT initialize the node-objects
         MapGrid = new ASNode[Width, Height];
+
+        Tiles = new GameObject[Width, Height];
+
         // Go through the whole grid
         for (int i = 0; i < Width; i++)
         {
@@ -151,40 +169,33 @@ public class AStarPathFinding : MonoBehaviour
                 MapGrid[i, j].HCost = GetHeuristicDistance(MapGrid[i, j].Coord, EndCoord);  //Compute the distance to end
                 MapGrid[i, j].PrevCoord.x = -1; // Also set the "path from as undefined"
                 MapGrid[i, j].PrevCoord.y = -1;  // for both x and y coords
-            }
-        }
 
-        Tiles = new GameObject[Width, Height];
-
-    }
-
-    // Start is called before the first frame update
-    void Start()
-    {
-        // Create the graphic representation of the grid
-        for (int i = 0; i < Width; i++)
-        {
-            for (int j = 0; j < Height; j++)
-            {
-                // Store the gameobject in Tiles-grid, set this transform as the parent
+                //Create the graphic representation of the grid
+                //Store the gameobject in tiles-grid, set this transform as the parent
                 Tiles[i, j] = Instantiate(Tile, new Vector3(MapGrid[i, j].Coord.x, MapGrid[i, j].Coord.y, 0), Quaternion.identity, transform);
 
+                //Store the position also in the tile
                 Tiles[i, j].GetComponent<Coord>().Position.x = i;
                 Tiles[i, j].GetComponent<Coord>().Position.y = j;
             }
         }
+        
+        //Initialize start coord
+        MapGrid[StartCoord.x, StartCoord.y].GCost = 0;
 
-        // Set the start coord cost to zero
-        //MapGrid[StartCoord]
-        SetCost(StartCoord.x, StartCoord.y, 0);
+        for (int i = 0; i < Width; i++)
+        {
+            for (int j = 0; j < Height; j++)
+            {
+                UpdateTileTexts(i, j);
+            }
+        }
 
-        //Set the start tile color to green
         SetColor(StartCoord.x, StartCoord.y, Color.green);
 
-        //Set the end tile color to green
+        //Initialize end coord
         SetColor(EndCoord.x, EndCoord.y, Color.red);
-
-
+        
     }
 
     // Update is called once per frame
@@ -231,7 +242,7 @@ public class AStarPathFinding : MonoBehaviour
                 {
                     if (n.Coord != StartCoord && n.Coord != EndCoord)
                     {
-                        SetColor(n.Coord.x, n.Coord.y, Color.magenta);
+                        SetColor(n.Coord.x, n.Coord.y, Color.cyan);
                     }
 
                 }
