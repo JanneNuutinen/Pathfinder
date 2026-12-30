@@ -1,0 +1,5 @@
+Link to the GitHub repository where all the code can be found:
+https://github.com/JanneNuutinen/Pathfinder
+
+Link to the screen recording:
+https://youtu.be/tQLQ9SaI55c
